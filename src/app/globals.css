@@ -305,6 +305,14 @@ code {
   margin-top: 4px;
 }
 
+.requirement-list small {
+  color: var(--muted);
+  display: block;
+  font-size: 12px;
+  line-height: 1.35;
+  margin-top: 6px;
+}
+
 .doc-grid {
   display: flex;
   flex-wrap: wrap;
@@ -386,6 +394,17 @@ code {
   padding: 12px;
 }
 
+.metric-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.metric-row .metric {
+  margin: 0;
+}
+
 .metric strong {
   color: var(--navy);
   font-size: 28px;
@@ -423,6 +442,14 @@ ul {
   font-style: normal;
   font-weight: 800;
   white-space: nowrap;
+}
+
+.task-list small {
+  color: var(--rose);
+  display: block;
+  font-size: 12px;
+  line-height: 1.35;
+  margin-top: 8px;
 }
 
 pre {

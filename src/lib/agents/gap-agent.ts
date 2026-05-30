@@ -9,11 +9,14 @@ export function runGapAnalysisAgent(research: ResearchResult, documents: Documen
 
   for (const requirement of research.requirements) {
     const missingDocs = requirement.requiredDocuments.filter((category) => !presentCategories.has(category));
+    const missingDocNames = requirement.requiredDocumentNames?.length
+      ? requirement.requiredDocumentNames
+      : missingDocs.map((category) => DOCUMENT_CATEGORY_LABELS[category]);
 
     if (missingDocs.length === 0) {
       completedItems.push(requirement.title);
     } else {
-      missingItems.push(`${requirement.title}: ${missingDocs.map((category) => DOCUMENT_CATEGORY_LABELS[category]).join(", ")}`);
+      missingItems.push(`${requirement.title}: ${missingDocNames.join(", ")}`);
     }
   }
 

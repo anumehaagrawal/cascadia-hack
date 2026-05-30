@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, ArrowRight, CheckCircle2, ClipboardList, FileUp, Folder, Loader2, Mail, Phone, ShieldCheck } from "lucide-react";
+import { ArrowRight, CheckCircle2, ClipboardList, FileUp, Folder, Loader2, Mail, Phone, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import { DOCUMENT_CATEGORY_LABELS } from "@/lib/data/document-categories";
 import type { MissionPlan, MissionReport } from "@/lib/types/lifeops";
@@ -39,9 +39,36 @@ export default function Home() {
 
   const requestedDocuments = useMemo(() => {
     if (!plan) return [];
+    const specificDocumentNames = plan.research.requirements.flatMap((requirement) => requirement.requiredDocumentNames || []);
+    if (specificDocumentNames.length) return [...new Set(specificDocumentNames)];
+
     return [...new Set(plan.research.requirements.flatMap((requirement) => requirement.requiredDocuments))]
       .filter((category) => category !== "unknown")
       .map((category) => DOCUMENT_CATEGORY_LABELS[category]);
+  }, [plan]);
+
+  const missingItemsByTask = useMemo(() => {
+    if (!plan) return new Map<string, string>();
+
+    return new Map(
+      plan.gaps.missingItems.map((item) => {
+        const separatorIndex = item.indexOf(":");
+        if (separatorIndex === -1) return [item, ""];
+        return [item.slice(0, separatorIndex), item.slice(separatorIndex + 1).trim()];
+      })
+    );
+  }, [plan]);
+
+  const researchChecklist = useMemo(() => {
+    if (!plan) return [];
+    if (plan.research.checklist?.length) return plan.research.checklist;
+
+    return plan.research.requirements.map((requirement) => ({
+      title: requirement.title,
+      why: requirement.description,
+      agencies: [requirement.agency],
+      sourceUrls: [requirement.sourceUrl]
+    }));
   }, [plan]);
 
   async function startMission() {
@@ -224,15 +251,18 @@ export default function Home() {
           <Panel icon={<ClipboardList size={20} />} title="Research Requirements">
             <p>{plan.research.summary}</p>
             <div className="requirement-list">
-              {plan.research.requirements.map((requirement) => (
-                <article key={requirement.title}>
+              {researchChecklist.map((item) => (
+                <article key={item.title}>
                   <div>
-                    <strong>{requirement.title}</strong>
-                    <span>{requirement.agency}</span>
+                    <strong>{item.title}</strong>
+                    <span>{item.agencies.join(", ") || "Source-backed research item"}</span>
+                    <small>{item.why}</small>
                   </div>
-                  <a href={requirement.sourceUrl} target="_blank" rel="noreferrer">
-                    Source
-                  </a>
+                  {item.sourceUrls[0] ? (
+                    <a href={item.sourceUrls[0]} target="_blank" rel="noreferrer">
+                      Source
+                    </a>
+                  ) : null}
                 </article>
               ))}
             </div>
@@ -277,20 +307,12 @@ export default function Home() {
           </Panel>
 
           {analysisComplete ? (
-            <Panel icon={<AlertTriangle size={20} />} title="Gap Analysis">
-              <Metric label="Completed" value={plan.gaps.completedItems.length} />
-              <Metric label="Missing" value={plan.gaps.missingItems.length} />
-              <Metric label="Uncertain" value={plan.gaps.uncertainItems.length} />
-              <ul>
-                {plan.gaps.missingItems.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </Panel>
-          ) : null}
-
-          {analysisComplete ? (
-            <Panel icon={<CheckCircle2 size={20} />} title="Roadmap">
+            <Panel icon={<CheckCircle2 size={20} />} title="Roadmap & Gaps">
+              <div className="metric-row">
+                <Metric label="Completed" value={plan.gaps.completedItems.length} />
+                <Metric label="Blocked" value={plan.gaps.missingItems.length} />
+                <Metric label="Needs review" value={plan.gaps.uncertainItems.length} />
+              </div>
               <div className="task-list">
                 {plan.roadmap.map((task, index) => (
                   <article key={task.title}>
@@ -298,11 +320,19 @@ export default function Home() {
                     <div>
                       <strong>{task.title}</strong>
                       <p>{task.whyRequired}</p>
+                      {missingItemsByTask.get(task.title) ? <small>Missing: {missingItemsByTask.get(task.title)}</small> : null}
                     </div>
                     <em>{task.status.replace("_", " ")}</em>
                   </article>
                 ))}
               </div>
+              {plan.gaps.uncertainItems.length ? (
+                <ul>
+                  {plan.gaps.uncertainItems.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              ) : null}
             </Panel>
           ) : null}
 

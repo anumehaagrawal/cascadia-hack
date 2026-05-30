@@ -74,7 +74,8 @@ async function validateDocumentWithBoxAi(fileId: string, fileName: string, requi
     },
     missionRequirements: requirements.map((requirement) => ({
       title: requirement.title,
-      requiredDocuments: requirement.requiredDocuments
+      requiredDocuments: requirement.requiredDocuments,
+      requiredDocumentNames: requirement.requiredDocumentNames || []
     })),
     responseRules: [
       "Return only JSON.",

@@ -116,12 +116,15 @@ export async function askBoxAiAboutFile(fileId: string, prompt: string) {
   }
 
   const client = getBoxClient();
-  const result = await client.ai.ask({
-    mode: "single_item_qa",
-    prompt,
-    items: [{ id: fileId, type: "file" }],
-    include_citations: true
-  });
+  const result = await client.ai.ask(
+    {
+      mode: "single_item_qa",
+      prompt,
+      items: [{ id: fileId, type: "file" }],
+      include_citations: true
+    },
+    {}
+  );
 
   return result.answer as string;
 }

@@ -21,14 +21,23 @@ export type Requirement = {
   category: DocumentCategory | "fee" | "deadline" | "appointment" | "form";
   description: string;
   requiredDocuments: DocumentCategory[];
+  requiredDocumentNames?: string[];
   fee?: string;
   deadline?: string;
   sourceUrl: string;
   evidence: string;
 };
 
+export type ResearchChecklistItem = {
+  title: string;
+  why: string;
+  agencies: string[];
+  sourceUrls: string[];
+};
+
 export type ResearchResult = {
   summary: string;
+  checklist: ResearchChecklistItem[];
   requirements: Requirement[];
   fees: string[];
   deadlines: string[];
