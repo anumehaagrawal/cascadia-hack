@@ -5,13 +5,6 @@ import { useMemo, useState } from "react";
 import { DOCUMENT_CATEGORY_LABELS } from "@/lib/data/document-categories";
 import type { MissionPlan, MissionReport } from "@/lib/types/lifeops";
 
-type IntegrationStatus = {
-  apifyConfigured: boolean;
-  llmConfigured?: boolean;
-  boxConfigured: boolean;
-  missingBoxConfig: string[];
-};
-
 const examples = ["Start an LLC in California", "Move from New York to Austin", "Prepare for a visa renewal", "Buy a first home"];
 
 export default function Home() {
@@ -20,7 +13,6 @@ export default function Home() {
   const [timeline, setTimeline] = useState("");
   const [context, setContext] = useState("");
   const [plan, setPlan] = useState<MissionPlan | null>(null);
-  const [status, setStatus] = useState<IntegrationStatus | null>(null);
   const [report, setReport] = useState<MissionReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [reportLoading, setReportLoading] = useState(false);
@@ -28,14 +20,6 @@ export default function Home() {
   const [analysisComplete, setAnalysisComplete] = useState(false);
   const [error, setError] = useState("");
   const [progressMessage, setProgressMessage] = useState("");
-
-  const missingTokens = useMemo(() => {
-    const missing = [];
-    if (!status?.apifyConfigured) missing.push("APIFY_TOKEN");
-    if (!status?.llmConfigured) missing.push("GEMINI_API_KEY");
-    if (status?.missingBoxConfig.length) missing.push(...status.missingBoxConfig);
-    return [...new Set(missing)];
-  }, [status]);
 
   const requestedDocuments = useMemo(() => {
     if (!plan) return [];
@@ -93,11 +77,9 @@ export default function Home() {
       const data = await response.json();
       if (!response.ok) {
         const message = typeof data.error === "string" ? data.error : data.error?.formErrors?.[0] || "Could not start mission.";
-        setStatus(data.integrationStatus || null);
         throw new Error(message);
       }
       setPlan(data.plan);
-      setStatus(data.integrationStatus);
       setProgressMessage("Research complete. Upload the requested files to the Box mission folder, then run document analysis.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
@@ -233,18 +215,6 @@ export default function Home() {
           {error ? <p className="error">{error}</p> : null}
         </div>
       </section>
-
-      {status ? (
-        <section className="integration-band">
-          <div>
-            <h2>Integration Setup</h2>
-            <p>{missingTokens.length ? "Add these values to .env.local before live Box upload and Apify research." : "Box and Apify are configured."}</p>
-          </div>
-          <div className="token-grid">
-            {missingTokens.length ? missingTokens.map((token) => <code key={token}>{token}</code>) : <code>Ready</code>}
-          </div>
-        </section>
-      ) : null}
 
       {plan ? (
         <section className="workspace">
